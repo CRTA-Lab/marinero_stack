@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MARINERO — Robot Digital Twin for Autonomous Navigation in Nautical Marinas</title>
+<meta name="description" content="MARINERO: a robot digital twin and ROS 2 stack for simulating autonomous navigation, perception, and vessel inspection in the marina of Punat (Krk, Croatia). Presented at RAAD 2026." />
+
+<meta property="og:title" content="MARINERO — Robot Digital Twin for Autonomous Navigation in Nautical Marinas" />
+<meta property="og:description" content="A digital twin of Marina Punat and the MARINERO 4WIS4WID robot for autonomous navigation, perception, and automated vessel inspection. RAAD 2026." />
+<meta property="og:type" content="website" />
+<!-- <meta property="og:image" content="https://CRTA-Lab.github.io/marinero_stack/assets/robot-photo.jpg" /> -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --abyss:#061a23; --ink:#0b2330; --ink-2:#0e2c3a;
+    --paper:#edf1ef; --paper-2:#e4eae7;
+    --text:#0c2230; --muted:#4a6068; --muted-2:#6b8088;
+    --teal:#0f8a8f; --cyan:#36c5d0; --buoy:#e2542a; --buoy-deep:#c4451f;
+    --line:rgba(12,34,48,.12); --line-dark:rgba(126,200,210,.16);
+    --display:"Space Grotesk",system-ui,sans-serif;
+    --body:"Inter",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --maxw:1080px; --pad-section:clamp(3.5rem,8vw,6rem);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--body);color:var(--text);background:var(--paper);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit} img{max-width:100%;display:block}
+  ::selection{background:var(--buoy);color:#fff}
+  code{font-family:var(--mono);font-size:.88em;background:rgba(12,34,48,.06);padding:.1em .4em;border-radius:4px}
+
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 1.5rem}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);display:inline-flex;align-items:center;gap:.6rem}
+  .eyebrow::before{content:"";width:1.6rem;height:1px;background:var(--buoy);display:inline-block}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,35,48,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-dark)}
+  .nav-inner{max-width:var(--maxw);margin:0 auto;padding:.85rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .brand{font-family:var(--mono);font-weight:700;letter-spacing:.18em;font-size:.95rem;color:#eaf2f1;display:flex;align-items:center;gap:.55rem;text-decoration:none}
+  .brand .dot{width:.55rem;height:.55rem;border-radius:50%;background:var(--buoy);box-shadow:0 0 10px var(--buoy)}
+  .nav-links{display:flex;gap:1.4rem;align-items:center}
+  .nav-links a{font-family:var(--mono);font-size:.78rem;letter-spacing:.04em;color:#9fc0c2;text-decoration:none;transition:color .2s}
+  .nav-links a:hover{color:var(--cyan)}
+
+  /* HERO */
+  header.hero{position:relative;background:radial-gradient(120% 100% at 80% -10%, var(--ink-2), var(--abyss) 70%);color:#eef4f3;overflow:hidden;padding:clamp(3rem,7vw,5rem) 0 clamp(3rem,6vw,4.5rem)}
+  .chart-bg{position:absolute;inset:0;z-index:0;opacity:.9;pointer-events:none}
+  .sweep{position:absolute;top:-30%;right:-12%;width:60vw;height:60vw;max-width:760px;max-height:760px;border-radius:50%;background:conic-gradient(from 0deg, rgba(54,197,208,.16), rgba(54,197,208,0) 38%);animation:sweep 9s linear infinite;z-index:0;pointer-events:none;mix-blend-mode:screen}
+  @keyframes sweep{to{transform:rotate(360deg)}}
+  .hero-inner{position:relative;z-index:2}
+  .badge{display:inline-flex;align-items:center;gap:.55rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#bfe7e9;border:1px solid var(--line-dark);padding:.4rem .8rem;border-radius:999px;margin-bottom:1.6rem}
+  .badge .pip{width:.45rem;height:.45rem;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  h1.title{font-family:var(--display);font-weight:700;font-size:clamp(2rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.025em;margin:0 0 .8rem;max-width:20ch}
+  h1.title .accent{color:var(--cyan)}
+  .subtitle{font-family:var(--display);font-weight:500;font-size:clamp(1rem,2.2vw,1.35rem);color:#bcd3d3;max-width:54ch;line-height:1.4;margin-bottom:2rem}
+  .authors{font-size:1rem;color:#dfeceb;line-height:1.9;max-width:66ch}
+  .authors b{color:#fff;font-weight:600}
+  .affil{font-family:var(--mono);font-size:.8rem;color:#8fb3b5;margin-top:.7rem;letter-spacing:.01em;line-height:1.7}
+  .venue{font-family:var(--mono);font-size:.82rem;color:var(--cyan);margin-top:.5rem;letter-spacing:.04em}
+  .links{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:2.2rem}
+  .btn{display:inline-flex;align-items:center;gap:.55rem;font-family:var(--mono);font-size:.82rem;letter-spacing:.03em;padding:.7rem 1.15rem;border-radius:8px;text-decoration:none;border:1px solid transparent;transition:transform .15s,background .2s,border-color .2s,color .2s}
+  .btn svg{width:1.05em;height:1.05em;flex:none}
+  .btn-primary{background:var(--buoy);color:#fff;border-color:var(--buoy)}
+  .btn-primary:hover{background:var(--buoy-deep);transform:translateY(-2px)}
+  .btn-ghost{background:rgba(255,255,255,.04);color:#dfeceb;border-color:var(--line-dark)}
+  .btn-ghost:hover{border-color:var(--cyan);color:#fff;transform:translateY(-2px)}
+
+  /* TEASER */
+  .teaser{position:relative;z-index:2;margin-top:clamp(2.5rem,5vw,3.5rem);border:1px solid var(--line-dark);border-radius:14px;background:#071c26;padding:.6rem;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+  .teaser img{width:100%;border-radius:9px}
+  .teaser figcaption{font-family:var(--mono);font-size:.76rem;color:#8fb3b5;letter-spacing:.01em;padding:.75rem .5rem .35rem;text-align:center}
+
+  /* SECTIONS */
+  section{padding:var(--pad-section) 0}
+  section.alt{background:var(--paper-2)}
+  h2.h{font-family:var(--display);font-weight:600;font-size:clamp(1.6rem,3.2vw,2.3rem);letter-spacing:-.02em;line-height:1.12;margin:.9rem 0 1.3rem;max-width:24ch}
+  .lead{font-size:1.1rem;color:var(--text);max-width:68ch}
+  .lead.muted{color:var(--muted)}
+  p+p{margin-top:1rem}
+  .metric-row{display:flex;flex-wrap:wrap;gap:2.4rem;margin-top:2.4rem}
+  .metric{display:flex;flex-direction:column;gap:.15rem}
+  .metric .num{font-family:var(--display);font-weight:700;font-size:2rem;color:var(--teal);letter-spacing:-.02em;line-height:1}
+  .metric .lab{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2)}
+
+  /* FIGURES */
+  .figure{margin-top:2rem;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  section.alt .figure{background:var(--paper)}
+  .figure img{width:100%}
+  .figure figcaption{font-family:var(--mono);font-size:.78rem;color:var(--muted);padding:.8rem 1rem;border-top:1px solid var(--line);line-height:1.5}
+  .fig-grid{display:grid;gap:1rem;margin-top:2rem;align-items:start}
+  .fig-2{grid-template-columns:1fr 1fr}
+  .fig-3{grid-template-columns:repeat(3,1fr)}
+  .fig-tall{grid-template-columns:1fr 1fr;max-width:560px}
+  .fig-grid .figure{margin-top:0}
+  .fig-grid img{aspect-ratio:auto}
+
+  /* CARDS / MODES */
+  .modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-top:1.6rem}
+  .mode{border:1px solid var(--line);border-radius:12px;padding:1.3rem;background:#fff}
+  section.alt .mode{background:var(--paper)}
+  .mode .mlab{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+  .mode h3{font-family:var(--display);font-weight:600;font-size:1.1rem;margin:.4rem 0 .4rem;letter-spacing:-.01em}
+  .mode p{color:var(--muted);font-size:.9rem;line-height:1.5}
+
+  .twocol{display:grid;grid-template-columns:1.15fr .85fr;gap:2.4rem;align-items:start;margin-top:1.5rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.3rem}
+  .chip{font-family:var(--mono);font-size:.76rem;letter-spacing:.02em;padding:.4rem .75rem;border:1px solid var(--line);border-radius:999px;color:var(--text);background:#fff}
+  section.alt .chip{background:var(--paper)}
+  .chip b{color:var(--buoy);font-weight:700}
+
+  .subhead{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:2.2rem 0 .2rem}
+
+  /* STEPS */
+  .steps{counter-reset:s;margin-top:2rem;border-top:1px solid var(--line)}
+  .stepi{counter-increment:s;display:grid;grid-template-columns:auto 1fr;gap:1.1rem;padding:1.1rem 0;border-bottom:1px solid var(--line);align-items:baseline}
+  .stepi::before{content:counter(s,decimal-leading-zero);font-family:var(--mono);font-size:.8rem;color:var(--buoy);font-weight:700}
+  .stepi p{font-size:1rem;color:var(--text)}
+  .stepi p b{font-weight:600}
+
+  /* CODE */
+  .step-c{margin-top:1.6rem}
+  .step-c .cap{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-bottom:.5rem;display:flex;gap:.55rem;align-items:baseline}
+  .step-c .cap b{color:var(--buoy);font-weight:700}
+  pre.code{background:var(--ink);color:#d7e8e7;border-radius:10px;padding:1.05rem 1.15rem;overflow-x:auto;border:1px solid var(--ink-2);font-family:var(--mono);font-size:.84rem;line-height:1.7}
+  pre.code .cmd::before{content:"$ ";color:var(--cyan)}
+  pre.code .tok{color:var(--cyan)}
+
+  /* STACK GRID */
+  .pkg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:2rem}
+  .pkg{background:#fff;padding:1.4rem;position:relative;transition:background .25s}
+  section.alt .pkg{background:var(--paper)}
+  .pkg:hover{background:var(--paper-2)}
+  .pkg .idx{font-family:var(--mono);font-size:.7rem;color:var(--buoy);letter-spacing:.08em}
+  .pkg h3{font-family:var(--mono);font-weight:700;font-size:.95rem;margin:.5rem 0 .45rem;color:var(--text);word-break:break-word}
+  .pkg p{font-size:.9rem;color:var(--muted);line-height:1.5}
+  .pkg .tick{position:absolute;top:0;left:0;width:0;height:2px;background:var(--buoy);transition:width .3s}
+  .pkg:hover .tick{width:100%}
+
+  /* VIDEO */
+  .video-frame{margin-top:2rem;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--ink)}
+  .video-frame iframe{width:100%;display:block;aspect-ratio:16/9;border:0}
+
+
+  /* BIBTEX */
+  .bibtex{background:var(--ink);color:#cfe3e2;border-radius:12px;padding:1.35rem 1.5rem;font-family:var(--mono);font-size:.8rem;line-height:1.7;overflow-x:auto;border:1px solid var(--ink-2);margin-top:1.5rem;white-space:pre}
+  .bibtex .k{color:var(--cyan)}
+  .copy-row{display:flex;justify-content:flex-end;margin-top:.7rem}
+  .copy-btn{font-family:var(--mono);font-size:.74rem;letter-spacing:.05em;background:transparent;border:1px solid var(--line);color:var(--muted);padding:.45rem .85rem;border-radius:7px;cursor:pointer;transition:all .2s}
+  .copy-btn:hover{border-color:var(--buoy);color:var(--buoy)}
+
+  /* FOOTER */
+  footer{background:var(--abyss);color:#9fc0c2;padding:3rem 0 2.5rem;border-top:1px solid var(--line-dark)}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;align-items:flex-start}
+  footer .brand-f{font-family:var(--mono);font-weight:700;letter-spacing:.18em;color:#eaf2f1;font-size:1rem}
+  footer p{font-size:.85rem;line-height:1.7;max-width:44ch;margin-top:.7rem}
+  footer a{color:var(--cyan);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .coords{font-family:var(--mono);font-size:.74rem;color:#5d7e80;letter-spacing:.04em}
+
+
+  /* SLIDE DECK VIEWER */
+  .deck{margin-top:2rem}
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0b2330;aspect-ratio:16/9}
+  .stage>img{width:100%;height:100%;object-fit:contain;display:block;cursor:zoom-in}
+  .navbtn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line-dark);background:rgba(11,35,48,.55);color:#eaf2f1;font-family:var(--display);font-size:1.5rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:background .2s,transform .2s;padding-bottom:3px}
+  .navbtn:hover{background:var(--buoy)}
+  .navbtn.prev{left:.8rem}.navbtn.next{right:.8rem}
+  .counter{position:absolute;bottom:.7rem;right:.9rem;font-family:var(--mono);font-size:.74rem;letter-spacing:.08em;color:#eaf2f1;background:rgba(11,35,48,.6);padding:.3rem .6rem;border-radius:6px;backdrop-filter:blur(4px)}
+  .thumbs{display:grid;grid-auto-flow:column;grid-auto-columns:104px;gap:.5rem;overflow-x:auto;padding:.9rem .2rem .4rem;scroll-snap-type:x proximity}
+  .thumb{border:2px solid transparent;border-radius:7px;overflow:hidden;padding:0;background:none;cursor:pointer;line-height:0;scroll-snap-align:center;opacity:.55;transition:opacity .2s,border-color .2s}
+  .thumb img{width:104px;height:58px;object-fit:cover;display:block;background:#0b2330}
+  .thumb:hover{opacity:1}
+  .thumb.is-active{opacity:1;border-color:var(--buoy)}
+  .deck-hint{font-family:var(--mono);font-size:.74rem;color:var(--muted-2);margin-top:.4rem;letter-spacing:.02em}
+  .lightbox{position:fixed;inset:0;z-index:100;background:rgba(4,12,16,.93);display:none;align-items:center;justify-content:center;padding:2rem;cursor:zoom-out}
+  .lightbox.open{display:flex}
+  .lightbox img{max-width:96vw;max-height:92vh;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .lightbox .lb-close{position:absolute;top:1rem;right:1.3rem;color:#eaf2f1;font-size:1.7rem;background:none;border:none;cursor:pointer;font-family:var(--mono);line-height:1}
+
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:780px){
+    .nav-links{display:none}
+    .modes{grid-template-columns:1fr}
+    .fig-2,.fig-3{grid-template-columns:1fr}
+    .twocol{grid-template-columns:1fr;gap:1.5rem}
+    .metric-row{gap:1.6rem}
+    .thumbs{grid-auto-columns:78px}
+    .thumb img{width:78px;height:44px}
+    .navbtn{width:38px;height:38px;font-size:1.2rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{scroll-behavior:auto}.sweep{animation:none}.reveal{transition:none;opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="dot"></span>MARINERO</a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#twin">Digital Twin</a>
+      <a href="#robot">Robot</a>
+      <a href="#perception">Perception</a>
+      <a href="#inspection">Inspection</a>
+      <a href="#slides">Slides</a>
+      <a href="#demo">Demo</a>
+      <a href="https://github.com/CRTA-Lab/marinero_stack" target="_blank" rel="noopener">Code ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <svg class="chart-bg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><radialGradient id="depth" cx="78%" cy="8%" r="90%">
+      <stop offset="0%" stop-color="#36c5d0" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#36c5d0" stop-opacity="0"/>
+    </radialGradient></defs>
+    <rect width="1200" height="700" fill="url(#depth)"/>
+    <g fill="none" stroke="#36c5d0" stroke-opacity="0.10" stroke-width="1">
+      <path d="M-50,520 C200,440 420,560 640,470 C880,375 1010,470 1260,400"/>
+      <path d="M-50,560 C200,490 420,600 640,520 C880,430 1010,520 1260,455"/>
+      <path d="M-50,600 C200,545 420,640 640,575 C880,495 1010,575 1260,520"/>
+      <path d="M-50,650 C200,600 420,690 640,635 C880,560 1010,635 1260,585"/>
+    </g>
+    <g stroke="#7ec8d2" stroke-opacity="0.10" stroke-width="1">
+      <line x1="300" y1="0" x2="300" y2="700"/><line x1="600" y1="0" x2="600" y2="700"/>
+      <line x1="900" y1="0" x2="900" y2="700"/><line x1="0" y1="180" x2="1200" y2="180"/>
+      <line x1="0" y1="360" x2="1200" y2="360"/>
+    </g>
+  </svg>
+  <div class="sweep" aria-hidden="true"></div>
+
+  <div class="wrap hero-inner">
+    <span class="badge"><span class="pip"></span>RAAD 2026 · Bratislava, Slovakia</span>
+    <h1 class="title">MARINERO<span class="accent">:</span> A robot digital twin for autonomous navigation in nautical marinas</h1>
+    <p class="subtitle">A digital twin of Marina Punat and the MARINERO robotic platform — built in ROS 2, Gazebo, RViz, and MapViz — for developing and evaluating autonomous driving, perception, and vessel inspection.</p>
+
+    <div class="authors">
+      Albert Androšić, Luka Šiktar, Branimir Ćaran, Nino Dragičević, Jan Jakovljević, Marko Švaco
+      <div class="affil">CRTA — Regional Centre of Excellence for Robotic Technologies<br>Faculty of Mechanical Engineering and Naval Architecture (FSB), University of Zagreb <br>Probotica d.o.o.</div>
+      <div class="venue">35th Int. Conf. on Robotics in Alpe-Adria-Danube Region (RAAD 2026)</div>
+    </div>
+
+    <div class="links">
+      <!-- <a class="btn btn-ghost" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>Paper</a> -->
+      <a class="btn btn-primary" href="https://github.com/CRTA-Lab/marinero_stack" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.6 2 12.3c0 4.5 2.9 8.3 6.8 9.7.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.4-3.4-1.4-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.5-1.1-4.5-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.3 9.3 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.5 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10.3 10.3 0 0 0 22 12.3C22 6.6 17.5 2 12 2z"/></svg>Code</a>
+      <a class="btn btn-ghost" href="#demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9z"/></svg>Video</a>
+      <!-- <a class="btn btn-ghost" href="https://fsbhr.sharepoint.com/:f:/t/crta/IgDjoSHoX-niRbSaTBpjfulSAVM3a0PhhsyRmNpBvphrFP0?e=yFOt1z" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data</a> -->
+    </div>
+
+  </div>
+</header>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="wrap reveal">
+    <span class="eyebrow">Overview</span>
+    <h2 class="h">Test autonomy in the marina — before deploying it there.</h2>
+    <p class="lead">Deploying autonomous robots in dynamic, safety-critical places like a working marina demands a feasibility study first. MARINERO provides that environment: a high-fidelity digital twin of the marina <em>and</em> of the robot itself, so autonomous driving algorithms and platform efficiency can be evaluated in simulation before they ever touch the water's edge.</p>
+    <p class="lead muted">The project pairs a digital twin of Marina Punat (island of Krk) with a digital replica of the MARINERO patrol platform and its full sensor suite. Together they form an evaluation testbed for autonomous patrolling — including vessel detection, identification, state monitoring, and raising marina security standards.</p>
+
+    <div class="metric-row">
+      <div class="metric"><span class="num">5,000,000</span><span class="lab">Point-cloud points</span></div>
+      <div class="metric"><span class="num">4WIS4WID</span><span class="lab">Robot drive platform</span></div>
+      <div class="metric"><span class="num">3</span><span class="lab">Steering modes</span></div>
+
+    </div>
+
+    <figure class="figure">
+      <img src="assets/marina-aerial.jpg" alt="Aerial view of Marina Punat.">
+      <figcaption>Marina Punat — the real environment behind the digital twin.  Source:otok-krk.org</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- DIGITAL TWIN -->
+<section class="alt" id="twin">
+  <div class="wrap reveal">
+    <span class="eyebrow">Digital twin · Marina Punat</span>
+    <h2 class="h">From a 5-million-point cloud to a simulated marina.</h2>
+    <p class="lead muted">The marina was captured as a 3D point cloud by UAV (lab. Avyonx, FER, Croatia) and converted to SDF using CloudCompare. With five million points, it reproduces the real-world returns of the 2D and 3D LiDARs mounted on MARINERO — and is visualized in RViz and simulated in Gazebo.</p>
+
+    <figure class="figure">
+      <img src="assets/pointcloud.jpg" alt="3D point cloud of Marina Punat visualized in RViz.">
+      <figcaption>The 5 M-point cloud of Marina Punat, recorded by UAV and visualized in RViz (ROS 2).</figcaption>
+    </figure>
+
+    <p class="subhead">Gazebo world</p>
+    <p class="lead muted">Structural parts (docks, pathways) were modeled in AutoCAD, Blender, and the Gazebo Editor; vessels came from CAD models routed through Blender; people, trees, and vehicles from the Gazebo model library; and dockside electrical and water cabinets from Inventor and Blender.</p>
+    <div class="fig-grid fig-2">
+      <figure class="figure"><img src="assets/gazebo2.png" alt="Gazebo simulation of Marina Punat."><figcaption>Marina Punat in Gazebo.</figcaption></figure>
+    </div>
+    <div>
+      <figure class="figure"><img src="assets/gazebo.jpg" alt="Gazebo simulation of Marina Punat."><figcaption>The marina reconstructed as a Gazebo world.</figcaption></figure>
+    </div>
+
+    <p class="subhead">GPS georeferencing</p>
+    <p class="lead muted">A marina GPS map is correlated with Gazebo and RViz for precise tracking of the platform in a global coordinate system. A GPS plugin plus the <code>mapviz</code> package visualizes GPS data in real time against the reference satellite map and the other sensors.</p>
+    <div class="fig-grid fig-2">
+      <figure class="figure"><img src="assets/mapviz.jpg" alt="GPS map of Marina Punat in MapViz."><figcaption>GPS tracking over the satellite reference map.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ROBOT -->
+<section id="robot">
+  <div class="wrap reveal">
+    <span class="eyebrow">Platform · MARINERO robot</span>
+    <h2 class="h">A 4WIS4WID platform with a full perception suite.</h2>
+    <div class="twocol">
+      <div>
+        <p class="lead">The four-wheel independent steering, four-wheel independent drive (4WIS4WID) chassis enables lateral movement, in-place rotation, and navigation through the narrow spaces of a marina.</p>
+        <div class="chips">
+          <span class="chip">GPS</span>
+          <span class="chip">IMU</span>
+          <span class="chip"><b>2×</b> 3D LiDAR</span>
+          <span class="chip"><b>2×</b> ZED depth camera</span>
+          <span class="chip">SUNELL PTZ — optical + thermal</span>
+        </div>
+      </div>
+      <figure class="figure"><img src="assets/robot-model.jpg" alt="Digital twin of the MARINERO platform with its sensors."><figcaption>Digital twin of MARINERO with its full sensor suite.</figcaption></figure>
+      <figure class="figure" style="max-width:560px">
+        <img src="assets/robot-photo.jpg" alt="The MARINERO robotic platform on a dock at Marina Punat." loading="eager">
+        <figcaption>The MARINERO platform (Probotica d.o.o.) at Marina Punat, island of Krk, Croatia.</figcaption>
+      </figure>
+    </div>
+
+    <p class="subhead">Control &amp; navigation</p>
+    <div class="modes">
+      <div class="mode"><div class="mlab">Trajectory tracking</div><h3>Model Predictive Control</h3><p>An optimal control–based algorithm, with a time-varying Linear Quadratic controller for trajectory tracking.</p></div>
+      <div class="mode"><div class="mlab">Autonomous navigation</div><h3>MPPI + DWB</h3><p>A Model Predictive Path Integral controller configured for Ackermann geometry, with the DWB local planner over costmaps from the 3D marina model.</p></div>
+      <div class="mode"><div class="mlab">Maneuvering</div><h3>3 steering modes</h3><p>In-phase steering, opposite-phase steering, and pivot turn — selected for the maneuver at hand.</p></div>
+    </div>
+    <figure class="figure" style="max-width:560px">
+      <img src="assets/kinematics.jpg" alt="Kinematic model of the 4WIS4WID platform showing the body frame and four steer/drive wheels.">
+      <figcaption>Kinematic model of the 4WIS4WID platform — body frame and the four independent steer/drive wheels.</figcaption>
+    </figure>
+    
+  </div>
+</section>
+
+<!-- LOCALIZATION / VIZ -->
+<section class="alt" id="viz">
+  <div class="wrap reveal">
+    <span class="eyebrow">Localization &amp; visualization</span>
+    <h2 class="h">RViz, Gazebo, and MapViz, in sync.</h2>
+    <p class="lead muted">Synchronous communication links the RViz visualizer, the Gazebo simulator, and MapViz. The platform's position is shown in both RViz and Gazebo, with markers for the current robot location (<code>/odom</code>), heading, and PTZ camera direction. Simulated GPS is overlaid on the satellite image of Marina Punat.</p>
+    <figure class="figure">
+      <img src="assets/viz-composite.jpg" alt="Synchronized RViz, Gazebo and MapViz visualization.">
+      <figcaption>Platform position and heading across RViz, the Gazebo simulator, and MapViz. Heading markers (red) and PTZ camera direction (green) are georeferenced over the marina.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- PERCEPTION -->
+<section id="perception">
+  <div class="wrap reveal">
+    <span class="eyebrow">Perception</span>
+    <h2 class="h">Object detection inside the digital twin.</h2>
+    <p class="lead muted">A custom YOLOv8 model — trained on 400 images split 80:10:10 (train:test:val) — detects people, vehicles, vessels, and electrical and water cabinets within the simulated marina. On a detected vessel, the PTZ camera centers the target and captures an inspection image.</p>
+    <div class="metric-row">
+      <div class="metric"><span class="num">0.867</span><span class="lab">Precision</span></div>
+      <div class="metric"><span class="num">0.732</span><span class="lab">Recall</span></div>
+      <div class="metric"><span class="num">0.803</span><span class="lab">mAP</span></div>
+      <div class="metric"><span class="num">400</span><span class="lab">Training images</span></div>
+    </div>
+    <div class="fig-grid fig-3">
+      <figure class="figure"><img src="assets/yolo1.jpg" alt="YOLOv8 detection of people and cabinets."><figcaption>People &amp; cabinets.</figcaption></figure>
+      <figure class="figure"><img src="assets/yolo2.jpg" alt="YOLOv8 detection of a vessel."><figcaption>Vessel &amp; zone.</figcaption></figure>
+      <figure class="figure"><img src="assets/yolo3.jpg" alt="YOLOv8 detection in the marina scene."><figcaption>Mixed scene.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- INSPECTION -->
+<section class="alt" id="inspection">
+  <div class="wrap reveal">
+    <span class="eyebrow">Application</span>
+    <h2 class="h">Automated vessel inspection, end to end.</h2>
+    <p class="lead muted">A complete mission flow, from a staff request to a returned inspection report.</p>
+    <div class="steps">
+      <div class="stepi"><p>The owner or marina staff <b>requests an inspection</b> at specific GPS coordinates.</p></div>
+      <div class="stepi"><p>Using MapViz, the <b>GPS coordinates are transformed</b> to a pose on the marina map.</p></div>
+      <div class="stepi"><p>The robot <b>plans a path</b> to the pose derived from those coordinates.</p></div>
+      <div class="stepi"><p>The robot <b>executes the mission</b> with online obstacle avoidance.</p></div>
+      <div class="stepi"><p>Vision sensors <b>detect the target vessel</b> and capture inspection images.</p></div>
+      <div class="stepi"><p>The <b>inspection report is sent back</b> to the owner or marina staff.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SYSTEM DIAGRAM -->
+<section id="system">
+  <div class="wrap reveal">
+    <span class="eyebrow">System</span>
+    <h2 class="h">The full pipeline at a glance.</h2>
+    <figure class="figure">
+      <img src="assets/system-diagram.jpg" alt="End-to-end MARINERO system: MapViz, trajectory, camera, YOLOv8, costmap, Gazebo.">
+      <figcaption>End-to-end pipeline — MapViz georeferencing, robot trajectory, raw camera, YOLOv8 detection, costmap (RViz), and the Gazebo simulator.</figcaption>
+    </figure>
+
+    <p class="subhead">The open-source stack</p>
+    <p class="lead muted">The implementation ships as ROS 2 packages in the <a href="https://github.com/CRTA-Lab/marinero_stack" target="_blank" rel="noopener" style="color:var(--teal)">marinero_stack</a> meta-repository.</p>
+    <div class="pkg-grid">
+      <div class="pkg"><span class="tick"></span><span class="idx">01</span><h3>marinero_simulations</h3><p>Gazebo digital twin, robot description, and the Marina Punat world.</p></div>
+      <div class="pkg"><span class="tick"></span><span class="idx">02</span><h3>marinero_control</h3><p>4WIS4WID and differential-drive controllers on <code>ros2_control</code>.</p></div>
+      <div class="pkg"><span class="tick"></span><span class="idx">03</span><h3>robot_localization</h3><p>Sensor-fusion localization across odometry, IMU, and GPS.</p></div>
+      <div class="pkg"><span class="tick"></span><span class="idx">04</span><h3>marinero_pointclouds</h3><p>LiDAR point-cloud processing for perception and mapping.</p></div>
+      <div class="pkg"><span class="tick"></span><span class="idx">05</span><h3>marinero_navigation</h3><p>Autonomous navigation: MPPI control and DWB local planning.</p></div>
+      <div class="pkg"><span class="tick"></span><span class="idx">06</span><h3>goal_assignment</h3><p>Waypoint goals, including requests from the companion app.</p></div>
+      <div class="pkg"><span class="tick"></span><span class="idx">07</span><h3>mapviz</h3><p>Georeferenced GPS and telemetry visualization.</p></div>
+    </div>
+
+    <p class="subhead">Run the simulation</p>
+    <div class="step-c">
+      <div class="cap"><b>01</b> Full Gazebo simulation (4WIS4WID via <code>ros2_control.xacro</code>)</div>
+      <pre class="code"><span class="cmd">ros2 launch <span class="tok">marinero_simulations</span> gazebo_simulation.launch.py</span></pre>
+    </div>
+    <div class="step-c">
+      <div class="cap"><b>02</b> Complete navigation workflow</div>
+      <pre class="code"><span class="cmd">ros2 launch <span class="tok">marinero_navigation</span> localization_navigation.launch.py</span></pre>
+    </div>
+    <div class="step-c">
+      <div class="cap"><b>03</b> Remote navigation from the mobile app</div>
+      <pre class="code"><span class="cmd">ros2 launch goals.launch.py</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDES -->
+<section class="alt" id="slides">
+  <div class="wrap reveal">
+    <span class="eyebrow">Full presentation</span>
+    <h2 class="h">The complete RAAD 2026 talk.</h2>
+    <div class="deck">
+      <div class="stage">
+        <button class="navbtn prev" aria-label="Previous slide">&#8249;</button>
+        <img id="stageImg" src="assets/slides/slide-01.jpg" alt="Slide 1">
+        <button class="navbtn next" aria-label="Next slide">&#8250;</button>
+        <div class="counter"><span id="curSlide">01</span> / 20</div>
+      </div>
+      <div class="thumbs" id="thumbs">
+        <button class="thumb is-active" data-i="1" aria-label="Go to slide 1"><img loading="lazy" src="assets/slides/slide-01.jpg" alt="Slide 1 thumbnail"></button>
+        <button class="thumb" data-i="2" aria-label="Go to slide 2"><img loading="lazy" src="assets/slides/slide-02.jpg" alt="Slide 2 thumbnail"></button>
+        <button class="thumb" data-i="3" aria-label="Go to slide 3"><img loading="lazy" src="assets/slides/slide-03.jpg" alt="Slide 3 thumbnail"></button>
+        <button class="thumb" data-i="4" aria-label="Go to slide 4"><img loading="lazy" src="assets/slides/slide-04.jpg" alt="Slide 4 thumbnail"></button>
+        <button class="thumb" data-i="5" aria-label="Go to slide 5"><img loading="lazy" src="assets/slides/slide-05.jpg" alt="Slide 5 thumbnail"></button>
+        <button class="thumb" data-i="6" aria-label="Go to slide 6"><img loading="lazy" src="assets/slides/slide-06.jpg" alt="Slide 6 thumbnail"></button>
+        <button class="thumb" data-i="7" aria-label="Go to slide 7"><img loading="lazy" src="assets/slides/slide-07.jpg" alt="Slide 7 thumbnail"></button>
+        <button class="thumb" data-i="8" aria-label="Go to slide 8"><img loading="lazy" src="assets/slides/slide-08.jpg" alt="Slide 8 thumbnail"></button>
+        <button class="thumb" data-i="9" aria-label="Go to slide 9"><img loading="lazy" src="assets/slides/slide-09.jpg" alt="Slide 9 thumbnail"></button>
+        <button class="thumb" data-i="10" aria-label="Go to slide 10"><img loading="lazy" src="assets/slides/slide-10.jpg" alt="Slide 10 thumbnail"></button>
+        <button class="thumb" data-i="11" aria-label="Go to slide 11"><img loading="lazy" src="assets/slides/slide-11.jpg" alt="Slide 11 thumbnail"></button>
+        <button class="thumb" data-i="12" aria-label="Go to slide 12"><img loading="lazy" src="assets/slides/slide-12.jpg" alt="Slide 12 thumbnail"></button>
+        <button class="thumb" data-i="13" aria-label="Go to slide 13"><img loading="lazy" src="assets/slides/slide-13.jpg" alt="Slide 13 thumbnail"></button>
+        <button class="thumb" data-i="14" aria-label="Go to slide 14"><img loading="lazy" src="assets/slides/slide-14.jpg" alt="Slide 14 thumbnail"></button>
+        <button class="thumb" data-i="15" aria-label="Go to slide 15"><img loading="lazy" src="assets/slides/slide-15.jpg" alt="Slide 15 thumbnail"></button>
+        <button class="thumb" data-i="16" aria-label="Go to slide 16"><img loading="lazy" src="assets/slides/slide-16.jpg" alt="Slide 16 thumbnail"></button>
+        <button class="thumb" data-i="17" aria-label="Go to slide 17"><img loading="lazy" src="assets/slides/slide-17.jpg" alt="Slide 17 thumbnail"></button>
+        <button class="thumb" data-i="18" aria-label="Go to slide 18"><img loading="lazy" src="assets/slides/slide-18.jpg" alt="Slide 18 thumbnail"></button>
+        <button class="thumb" data-i="19" aria-label="Go to slide 19"><img loading="lazy" src="assets/slides/slide-19.jpg" alt="Slide 19 thumbnail"></button>
+        <button class="thumb" data-i="20" aria-label="Go to slide 20"><img loading="lazy" src="assets/slides/slide-20.jpg" alt="Slide 20 thumbnail"></button>
+      </div>
+      <p class="deck-hint">Slide 19 is the live demo — click it to jump to the video.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="wrap reveal">
+    <span class="eyebrow">Demo</span>
+    <h2 class="h">MARINERO in simulation.</h2>
+    <p class="lead muted">A full run inside the digital twin — navigation, localization, and detection together.</p>
+    <div class="video-frame">
+      <iframe src="https://www.youtube-nocookie.com/embed/IuJm0pFXr1U"
+          title="MARINERO demo"
+          frameborder="0"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- CITATION -->
+<!--
+<section class="alt" id="citation">
+  <div class="wrap reveal">
+    <span class="eyebrow">Citation</span>
+    <h2 class="h">Cite this work. (NOT YET AVAILABLE)</h2>
+    <p class="lead muted">If MARINERO is useful in your research, please cite the RAAD 2026 paper and consider starring the repository.</p>
+    <pre class="bibtex" id="bib">@inproceedings{marinero2026,
+  <span class="k">title</span>     = {MARINERO: Robot Digital Twin for Simulation of Autonomous
+               Navigation in Nautical Marinas},
+  <span class="k">author</span>    = {Andro\v{s}i\'c, Albert and \v{S}iktar, Luka and \'Caran, Branimir
+               and Dragi\v{c}evi\'c, Nino and Jakovljevi\'c, Jan and \v{S}vaco, Marko},
+  <span class="k">booktitle</span> = {Proc. 28th Int. Conf. on Robotics in Alpe-Adria-Danube Region (RAAD)},
+  <span class="k">year</span>      = {2026},
+  <span class="k">address</span>   = {Bratislava, Slovakia}
+}</pre>
+    <div class="copy-row"><button class="copy-btn" id="copyBib">Copy BibTeX</button></div>
+  </div>
+</section>
+-->
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="brand-f">MARINERO</div>
+      <p>A robot digital twin for autonomous navigation in nautical marinas. Developed at CRTA — Regional Centre of Excellence for Robotic Technologies, FSB, University of Zagreb.</p>
+      <p class="coords" style="margin-top:1rem">Acknowledgements: robotic platform by Probotica d.o.o.; UAV point-cloud capture by lab. Avyonx, FER. Imagery sources: Probotica d.o.o., otok-krk.org.</p>
+    </div>
+    <div>
+      <p style="margin-bottom:.5rem"><a href="https://github.com/CRTA-Lab/marinero_stack" target="_blank" rel="noopener">github.com/CRTA-Lab/marinero_stack</a></p>
+      <p class="coords" style="margin-top:1rem">Presented at RAAD 2026, Bratislava.</p>
+    </div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox"><button class="lb-close" id="lbClose" aria-label="Close">&#10005;</button><img id="lbImg" src="" alt="Enlarged slide"></div>
+
+<script>
+  const io = new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:0.1});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  const btn=document.getElementById('copyBib');
+  if(btn){btn.addEventListener('click',()=>{navigator.clipboard.writeText(document.getElementById('bib').innerText).then(()=>{const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1600);});});}
+</script>
+
+<script>
+(function(){
+  var N=20, i=1;
+  var stage=document.getElementById('stageImg'), cur=document.getElementById('curSlide');
+  var deck=document.getElementById('slides');
+  var thumbs=Array.prototype.slice.call(document.querySelectorAll('#thumbs .thumb'));
+  var lb=document.getElementById('lightbox'), lbImg=document.getElementById('lbImg');
+  function pad(n){return (n<10?'0':'')+n;}
+  function show(n){
+    i=((n-1)%N+N)%N+1;
+    var src='assets/slides/slide-'+pad(i)+'.jpg';
+    stage.src=src; stage.alt='Slide '+i; cur.textContent=pad(i);
+    if(lb.classList.contains('open')) lbImg.src=src;
+    thumbs.forEach(function(t){t.classList.toggle('is-active', +t.dataset.i===i);});
+    var a=thumbs[i-1]; if(a&&a.scrollIntoView) a.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+  }
+  var prev=deck.querySelector('.prev'), next=deck.querySelector('.next');
+  prev.addEventListener('click',function(){show(i-1);});
+  next.addEventListener('click',function(){show(i+1);});
+  thumbs.forEach(function(t){t.addEventListener('click',function(){show(+t.dataset.i);});});
+  stage.addEventListener('click',function(){
+    if(i===19){document.getElementById('demo').scrollIntoView({behavior:'smooth'});return;}
+    lbImg.src=stage.src; lb.classList.add('open');
+  });
+  function closeLb(){lb.classList.remove('open');}
+  lb.addEventListener('click',closeLb);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){closeLb();return;}
+    var open=lb.classList.contains('open');
+    var r=deck.getBoundingClientRect();
+    var inView=r.top<window.innerHeight*0.6 && r.bottom>window.innerHeight*0.4;
+    if(!open && !inView) return;
+    if(e.key==='ArrowLeft') show(i-1);
+    else if(e.key==='ArrowRight') show(i+1);
+  });
+  show(1);
+})();
+</script>
+</body>
+</html>
