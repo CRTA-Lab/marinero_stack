@@ -550,7 +550,12 @@
     stage.src=src; stage.alt='Slide '+i; cur.textContent=pad(i);
     if(lb.classList.contains('open')) lbImg.src=src;
     thumbs.forEach(function(t){t.classList.toggle('is-active', +t.dataset.i===i);});
-    var a=thumbs[i-1]; if(a&&a.scrollIntoView) a.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+    var a=thumbs[i-1];
+    if(a){
+      var strip=document.getElementById('thumbs');
+      var delta=(a.getBoundingClientRect().left - strip.getBoundingClientRect().left) - (strip.clientWidth - a.clientWidth)/2;
+      strip.scrollLeft += delta;
+    }
   }
   var prev=deck.querySelector('.prev'), next=deck.querySelector('.next');
   prev.addEventListener('click',function(){show(i-1);});
